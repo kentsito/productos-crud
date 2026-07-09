@@ -1,61 +1,109 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Productos CRUD</title>
-  <link rel="stylesheet" href="styles.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Productos · CRUD Demo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <main class="contenedor">
-    <h1>Gestión de Productos</h1>
+  <!-- Fondo decorativo -->
+  <div class="bg-blur bg-blur--one" aria-hidden="true"></div>
+  <div class="bg-blur bg-blur--two" aria-hidden="true"></div>
 
-    <!-- FORMULARIO: solo la estructura. El comportamiento va en app.js -->
-    <form id="form-producto" class="form">
-      <div class="campo">
-        <label for="nombre">Nombre</label>
-        <input type="text" id="nombre" name="nombre" placeholder="Ej: Teclado mecánico">
+  <main>
+    <!-- Demo de tabla (solo muestra) -->
+    <section id="demo" class="demo">
+      <div class="demo__head">
+        <div>
+          <h2 class="section-title">Vista previa del catálogo</h2>
+          <p class="section-subtitle">Datos de ejemplo — botones aún sin funcionalidad.</p>
+        </div>
+        <button class="btn btn--primary" type="button" data-demo-action="crear">＋ Nuevo producto</button>
       </div>
 
-      <div class="campo">
-        <label for="categoria">Categoría</label>
-        <input type="text" id="categoria" name="categoria" placeholder="Ej: Periféricos">
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Producto</th>
+              <th>Categoría</th>
+              <th class="ta-right">Precio</th>
+              <th class="ta-right">Stock</th>
+              <th>Estado</th>
+              <th class="ta-right">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="productBody">
+            <!-- Filas inyectadas por app.js -->
+          </tbody>
+        </table>
       </div>
-
-      <div class="campo">
-        <label for="precio">Precio</label>
-        <input type="number" id="precio" name="precio" step="0.01" min="0" placeholder="Ej: 120.50">
-      </div>
-
-      <div class="campo">
-        <label for="stock">Stock</label>
-        <input type="number" id="stock" name="stock" min="0" placeholder="Ej: 10">
-      </div>
-
-      <button type="submit" class="btn">Guardar producto</button>
-
-      <!-- Aquí app.js mostrará los errores de validación -->
-      <p id="mensaje-error" class="error" role="alert"></p>
-    </form>
-
-    <!-- TABLA: el <tbody> se llena desde JavaScript, no con datos fijos -->
-    <table class="tabla">
-      <thead>
-        <tr>
-          <th>Nombre</th>
-          <th>Categoría</th>
-          <th>Precio</th>
-          <th>Stock</th>
-        </tr>
-      </thead>
-      <tbody id="tabla-body">
-        <!-- Filas generadas dinámicamente por app.js -->
-      </tbody>
-    </table>
-
-    <!-- Estado vacío: se muestra/oculta desde JS cuando no hay productos -->
-    <p id="estado-vacio" class="vacio">No hay productos aún.</p>
+    </section>
   </main>
+
+  <!-- Modal: Nuevo producto -->
+  <div class="modal" id="productModal" aria-hidden="true">
+    <div class="modal__overlay" data-modal-close></div>
+
+    <div class="modal__dialog" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <header class="modal__head">
+        <div>
+          <h3 class="modal__title" id="modalTitle">Nuevo producto</h3>
+          <p class="modal__subtitle">Completa la información para agregarlo al catálogo.</p>
+        </div>
+        <button class="modal__close" type="button" data-modal-close aria-label="Cerrar">✕</button>
+      </header>
+
+      <form class="form" id="productForm" novalidate>
+        <div class="form__grid">
+          <div class="field field--full">
+            <label class="field__label" for="f-nombre">Nombre del producto</label>
+            <input class="field__input" id="f-nombre" name="nombre" type="text"
+                   placeholder="Ej. Audífonos Pro X" required />
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="f-emoji">Ícono (emoji)</label>
+            <input class="field__input" id="f-emoji" name="emoji" type="text"
+                   placeholder="🎧" maxlength="4" />
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="f-sku">SKU</label>
+            <input class="field__input" id="f-sku" name="sku" type="text"
+                   placeholder="SKU-1006" required />
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="f-categoria">Categoría</label>
+            <input class="field__input" id="f-categoria" name="categoria" type="text"
+                   placeholder="Audio" required />
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="f-precio">Precio (USD)</label>
+            <input class="field__input" id="f-precio" name="precio" type="number"
+                   step="0.01" min="0" placeholder="0.00" required />
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="f-stock">Stock</label>
+            <input class="field__input" id="f-stock" name="stock" type="number"
+                   step="1" min="0" placeholder="0" required />
+          </div>
+        </div>
+
+        <footer class="modal__foot">
+          <button class="btn btn--secondary" type="button" data-modal-close>Cancelar</button>
+          <button class="btn btn--primary" type="submit">Guardar producto</button>
+        </footer>
+      </form>
+    </div>
+  </div>
 
   <script src="app.js"></script>
 </body>
