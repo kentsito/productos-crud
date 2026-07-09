@@ -1,96 +1,98 @@
-/* ==========================================================================
-   ProductosCRUD — Demo (sin lógica de negocio real)
-   Este archivo solo renderiza datos de ejemplo y pequeñas interacciones
-   visuales. Reemplázalo con tu capa de datos/API cuando implementes el CRUD.
-   ========================================================================== */
+// ============================================================
+// app.js  —  Toda la lógica del CRUD (Create y Read)
+// Almacenamiento: LocalStorage (persiste al recargar la página)
+// ============================================================
 
-// --- Datos de ejemplo (mock) ---------------------------------------------
-const PRODUCTOS = [
-  { emoji: "🎧", nombre: "Audífonos Pro X", sku: "SKU-1001", categoria: "Audio",       precio: 129.99, stock: 42 },
-  { emoji: "⌨️", nombre: "Teclado Mecánico", sku: "SKU-1002", categoria: "Periféricos", precio: 89.5,   stock: 8  },
-  { emoji: "🖱️", nombre: "Mouse Inalámbrico", sku: "SKU-1003", categoria: "Periféricos", precio: 34.0,   stock: 0  },
-  { emoji: "🖥️", nombre: "Monitor 27\" 2K",  sku: "SKU-1004", categoria: "Pantallas",   precio: 279.0,  stock: 15 },
-  { emoji: "📷", nombre: "Webcam Full HD",    sku: "SKU-1005", categoria: "Video",       precio: 59.99,  stock: 3  },
-];
+// Clave con la que guardamos el arreglo de productos en LocalStorage.
+const CLAVE_STORAGE = "productos";
 
-// --- Utilidades ----------------------------------------------------------
-const fmtMoneda = (n) =>
-  new Intl.NumberFormat("es-MX", { style: "currency", currency: "USD" }).format(n);
+// Referencias a los elementos del HTML.
+const form = document.getElementById("form-producto");
+const inputNombre = document.getElementById("nombre");
+const inputCategoria = document.getElementById("categoria");
+const inputPrecio = document.getElementById("precio");
+const inputStock = document.getElementById("stock");
+const mensajeError = document.getElementById("mensaje-error");
+const tablaBody = document.getElementById("tabla-body");
+const estadoVacio = document.getElementById("estado-vacio");
 
-function estadoStock(stock) {
-  if (stock === 0) return { clase: "pill--out", texto: "Sin stock" };
-  if (stock <= 10) return { clase: "pill--low", texto: "Bajo" };
-  return { clase: "pill--in", texto: "Disponible" };
+// LEER: obtiene el arreglo de productos desde LocalStorage.
+function obtenerProductos() {
+  const datos = localStorage.getItem(CLAVE_STORAGE);
+  return datos ? JSON.parse(datos) : [];
 }
 
-// --- Render de la tabla --------------------------------------------------
-function renderProductos() {
-  const tbody = document.getElementById("productBody");
-  if (!tbody) return;
-
-  tbody.innerHTML = PRODUCTOS.map((p) => {
-    const estado = estadoStock(p.stock);
-    return `
-      <tr>
-        <td>
-          <div class="product-cell">
-            <div class="product-cell__avatar">${p.emoji}</div>
-            <div>
-              <div class="product-cell__name">${p.nombre}</div>
-              <div class="product-cell__sku">${p.sku}</div>
-            </div>
-          </div>
-        </td>
-        <td><span class="chip">${p.categoria}</span></td>
-        <td class="ta-right">${fmtMoneda(p.precio)}</td>
-        <td class="ta-right">${p.stock}</td>
-        <td><span class="pill ${estado.clase}">${estado.texto}</span></td>
-        <td class="ta-right">
-          <div class="row-actions">
-            <button class="icon-btn icon-btn--edit" title="Editar"
-                    data-demo-action="editar" data-nombre="${p.nombre}">✎</button>
-            <button class="icon-btn icon-btn--delete" title="Eliminar"
-                    data-demo-action="eliminar" data-nombre="${p.nombre}">🗑</button>
-          </div>
-        </td>
-      </tr>`;
-  }).join("");
+// GUARDAR: escribe el arreglo en LocalStorage como texto.
+function guardarProductos(productos) {
+  localStorage.setItem(CLAVE_STORAGE, JSON.stringify(productos));
 }
 
-// --- Toast (notificación no intrusiva) -----------------------------------
-let toastTimer;
-function mostrarToast(mensaje) {
-  let toast = document.querySelector(".toast");
-  if (!toast) {
-    toast = document.createElement("div");
-    toast.className = "toast";
-    document.body.appendChild(toast);
+// PINTAR TABLA: genera una fila por producto o muestra estado vacío.
+function renderTabla() {
+  const productos = obtenerProductos();
+  tablaBody.innerHTML = "";
+
+  if (productos.length === 0) {
+    estadoVacio.style.display = "block";
+    return;
   }
-  toast.textContent = mensaje;
-  // Reinicia la animación
-  requestAnimationFrame(() => toast.classList.add("show"));
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.remove("show"), 2600);
-}
+  estadoVacio.style.display = "none";
 
-// --- Acciones demo (aún sin implementar) ---------------------------------
-function manejarAccionDemo(action, nombre) {
-  const mensajes = {
-    crear: "🚧 Demo: aquí abrirías el formulario para crear un producto.",
-    editar: `🚧 Demo: editarías «${nombre}» (sin implementar).`,
-    eliminar: `🚧 Demo: eliminarías «${nombre}» (sin implementar).`,
-  };
-  mostrarToast(mensajes[action] || "🚧 Acción de demostración.");
-}
-
-// --- Inicialización ------------------------------------------------------
-document.addEventListener("DOMContentLoaded", () => {
-  renderProductos();
-
-  // Delegación de eventos para todos los botones "demo"
-  document.body.addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-demo-action]");
-    if (!btn) return;
-    manejarAccionDemo(btn.dataset.demoAction, btn.dataset.nombre);
+  productos.forEach(function (producto) {
+    const fila = document.createElement("tr");
+    fila.innerHTML =
+      "<td>" + producto.nombre + "</td>" +
+      "<td>" + producto.categoria + "</td>" +
+      "<td>" + producto.precio + "</td>" +
+      "<td>" + producto.stock + "</td>";
+    tablaBody.appendChild(fila);
   });
+}
+
+// VALIDAR: devuelve un mensaje de error o "" si todo es válido.
+function validar(nombre, categoria, precio, stock) {
+  if (nombre.trim() === "" || categoria.trim() === "") {
+    return "Nombre y categoría son obligatorios.";
+  }
+  if (precio === "" || isNaN(Number(precio)) || Number(precio) < 0) {
+    return "El precio debe ser un número válido (0 o mayor).";
+  }
+  if (stock === "" || isNaN(Number(stock)) || Number(stock) < 0) {
+    return "El stock debe ser un número válido (0 o mayor).";
+  }
+  return "";
+}
+
+// CREAR: se ejecuta al enviar el formulario.
+form.addEventListener("submit", function (evento) {
+  evento.preventDefault(); // evita que la página se recargue
+
+  const nombre = inputNombre.value;
+  const categoria = inputCategoria.value;
+  const precio = inputPrecio.value;
+  const stock = inputStock.value;
+
+  const error = validar(nombre, categoria, precio, stock);
+  if (error !== "") {
+    mensajeError.textContent = error;
+    return;
+  }
+  mensajeError.textContent = "";
+
+  const nuevoProducto = {
+    nombre: nombre.trim(),
+    categoria: categoria.trim(),
+    precio: Number(precio),
+    stock: Number(stock),
+  };
+
+  const productos = obtenerProductos();
+  productos.push(nuevoProducto);
+  guardarProductos(productos);
+
+  renderTabla();  // se ve al instante, sin recargar
+  form.reset();   // limpia el formulario
 });
+
+// AL CARGAR LA PÁGINA: pinta lo que ya estaba guardado (persiste tras F5).
+renderTabla();
