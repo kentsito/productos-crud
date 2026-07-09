@@ -4,14 +4,24 @@
    visuales. Reemplázalo con tu capa de datos/API cuando implementes el CRUD.
    ========================================================================== */
 
-// --- Datos de ejemplo (mock) ---------------------------------------------
-const PRODUCTOS = [
-  { emoji: "🎧", nombre: "Audífonos Pro X", sku: "SKU-1001", categoria: "Audio",       precio: 129.99, stock: 42 },
-  { emoji: "⌨️", nombre: "Teclado Mecánico", sku: "SKU-1002", categoria: "Periféricos", precio: 89.5,   stock: 8  },
-  { emoji: "🖱️", nombre: "Mouse Inalámbrico", sku: "SKU-1003", categoria: "Periféricos", precio: 34.0,   stock: 0  },
-  { emoji: "🖥️", nombre: "Monitor 27\" 2K",  sku: "SKU-1004", categoria: "Pantallas",   precio: 279.0,  stock: 15 },
-  { emoji: "📷", nombre: "Webcam Full HD",    sku: "SKU-1005", categoria: "Video",       precio: 59.99,  stock: 3  },
-];
+// --- Persistencia (localStorage) -----------------------------------------
+const STORAGE_KEY = "productos-crud";
+
+function cargarProductos() {
+  try {
+    const datos = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    return Array.isArray(datos) ? datos : [];
+  } catch {
+    return [];
+  }
+}
+
+function guardarEnStorage() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(PRODUCTOS));
+}
+
+// Fuente de datos: lo almacenado en el navegador
+const PRODUCTOS = cargarProductos();
 
 // --- Utilidades ----------------------------------------------------------
 const fmtMoneda = (n) =>
@@ -27,6 +37,16 @@ function estadoStock(stock) {
 function renderProductos() {
   const tbody = document.getElementById("productBody");
   if (!tbody) return;
+
+  if (PRODUCTOS.length === 0) {
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="6" class="table-empty">
+          Aún no hay productos. Haz clic en «＋ Nuevo producto» para agregar el primero.
+        </td>
+      </tr>`;
+    return;
+  }
 
   tbody.innerHTML = PRODUCTOS.map((p) => {
     const estado = estadoStock(p.stock);
@@ -73,10 +93,59 @@ function mostrarToast(mensaje) {
   toastTimer = setTimeout(() => toast.classList.remove("show"), 2600);
 }
 
-// --- Acciones demo (aún sin implementar) ---------------------------------
+// --- Modal: Nuevo producto -----------------------------------------------
+function abrirModal() {
+  const modal = document.getElementById("productModal");
+  if (!modal) return;
+  modal.classList.add("open");
+  modal.setAttribute("aria-hidden", "false");
+  document.body.style.overflow = "hidden";
+  // Enfoca el primer campo para agilizar el ingreso
+  modal.querySelector(".field__input")?.focus();
+}
+
+function cerrarModal() {
+  const modal = document.getElementById("productModal");
+  if (!modal) return;
+  modal.classList.remove("open");
+  modal.setAttribute("aria-hidden", "true");
+  document.body.style.overflow = "";
+  document.getElementById("productForm")?.reset();
+}
+
+// --- Alta de producto (Create) -------------------------------------------
+function guardarProducto(e) {
+  e.preventDefault();
+  const form = e.target;
+
+  // Validación nativa del navegador
+  if (!form.checkValidity()) {
+    form.querySelectorAll(".field__input").forEach((i) => i.classList.add("touched"));
+    form.reportValidity();
+    return;
+  }
+
+  const datos = Object.fromEntries(new FormData(form).entries());
+  PRODUCTOS.push({
+    emoji: datos.emoji?.trim() || "📦",
+    nombre: datos.nombre.trim(),
+    sku: datos.sku.trim(),
+    categoria: datos.categoria.trim(),
+    precio: parseFloat(datos.precio) || 0,
+    stock: parseInt(datos.stock, 10) || 0,
+  });
+
+  guardarEnStorage();
+  renderProductos();
+  cerrarModal();
+  mostrarToast(`✅ Producto «${datos.nombre.trim()}» agregado.`);
+}
+
+// --- Acciones demo (editar/eliminar aún sin implementar) -----------------
 function manejarAccionDemo(action, nombre) {
+  if (action === "crear") return abrirModal();
+
   const mensajes = {
-    crear: "🚧 Demo: aquí abrirías el formulario para crear un producto.",
     editar: `🚧 Demo: editarías «${nombre}» (sin implementar).`,
     eliminar: `🚧 Demo: eliminarías «${nombre}» (sin implementar).`,
   };
@@ -90,7 +159,19 @@ document.addEventListener("DOMContentLoaded", () => {
   // Delegación de eventos para todos los botones "demo"
   document.body.addEventListener("click", (e) => {
     const btn = e.target.closest("[data-demo-action]");
-    if (!btn) return;
-    manejarAccionDemo(btn.dataset.demoAction, btn.dataset.nombre);
+    if (btn) {
+      manejarAccionDemo(btn.dataset.demoAction, btn.dataset.nombre);
+      return;
+    }
+    // Cierre del modal (overlay, botón ✕ o "Cancelar")
+    if (e.target.closest("[data-modal-close]")) cerrarModal();
+  });
+
+  // Envío del formulario
+  document.getElementById("productForm")?.addEventListener("submit", guardarProducto);
+
+  // Cerrar con la tecla Escape
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") cerrarModal();
   });
 });

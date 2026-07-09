@@ -55,7 +55,31 @@ Convertir la demo actual en una funcionalidad real: permitir **crear** un produc
 _(Completa aquí, en orden, todos los comandos Git que ejecutaste)_
 
 ```bash
-# escribe aquí tu secuencia de comandos
+# 1. Clone el repositorio y entrar a la carpeta
+git clone https://github.com/kentsito/productos-crud
+cd productos-crud
+
+# 2. Partir de main actualizado
+git switch main
+git pull origin main
+
+# 3. Crear la rama development y subirla
+git switch -c development
+git push -u origin development
+
+# 4. Crear la feature a partir de development
+git switch development
+git switch -c feature/create-read
+
+# 5. (Se reemplazan index.html, styles.css y app.js con la lógica real)
+#    Preparar y confirmar los cambios
+git add index.html styles.css app.js TAREA-1.md
+git commit -m "Implementa Create y Read de productos con LocalStorage"
+
+# 6. Subir la rama de la feature
+git push -u origin feature/create-read
+
+# 7. Abrir el Pull Request feature/create-read -> development en GitHub (base: development)
 ```
 
 ### Notas / observaciones
