@@ -1,7 +1,5 @@
 /* ==========================================================================
-   ProductosCRUD — Demo (sin lógica de negocio real)
-   Este archivo solo renderiza datos de ejemplo y pequeñas interacciones
-   visuales. Reemplázalo con tu capa de datos/API cuando implementes el CRUD.
+   ProductosCRUD — Alta, edición y borrado sobre localStorage.
    ========================================================================== */
 
 // --- Persistencia (localStorage) -----------------------------------------
@@ -27,6 +25,12 @@ const PRODUCTOS = cargarProductos();
 const fmtMoneda = (n) =>
   new Intl.NumberFormat("es-MX", { style: "currency", currency: "USD" }).format(n);
 
+// Los productos vienen de entrada del usuario y se insertan con innerHTML.
+const escaparHtml = (valor) =>
+  String(valor).replace(/[&<>"']/g, (c) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])
+  );
+
 function estadoStock(stock) {
   if (stock === 0) return { clase: "pill--out", texto: "Sin stock" };
   if (stock <= 10) return { clase: "pill--low", texto: "Bajo" };
@@ -48,29 +52,29 @@ function renderProductos() {
     return;
   }
 
-  tbody.innerHTML = PRODUCTOS.map((p) => {
+  tbody.innerHTML = PRODUCTOS.map((p, i) => {
     const estado = estadoStock(p.stock);
     return `
       <tr>
         <td>
           <div class="product-cell">
-            <div class="product-cell__avatar">${p.emoji}</div>
+            <div class="product-cell__avatar">${escaparHtml(p.emoji)}</div>
             <div>
-              <div class="product-cell__name">${p.nombre}</div>
-              <div class="product-cell__sku">${p.sku}</div>
+              <div class="product-cell__name">${escaparHtml(p.nombre)}</div>
+              <div class="product-cell__sku">${escaparHtml(p.sku)}</div>
             </div>
           </div>
         </td>
-        <td><span class="chip">${p.categoria}</span></td>
+        <td><span class="chip">${escaparHtml(p.categoria)}</span></td>
         <td class="ta-right">${fmtMoneda(p.precio)}</td>
         <td class="ta-right">${p.stock}</td>
         <td><span class="pill ${estado.clase}">${estado.texto}</span></td>
         <td class="ta-right">
           <div class="row-actions">
             <button class="icon-btn icon-btn--edit" title="Editar"
-                    data-demo-action="editar" data-nombre="${p.nombre}">✎</button>
+                    data-action="editar" data-index="${i}">✎</button>
             <button class="icon-btn icon-btn--delete" title="Eliminar"
-                    data-demo-action="eliminar" data-nombre="${p.nombre}">🗑</button>
+                    data-action="eliminar" data-index="${i}">🗑</button>
           </div>
         </td>
       </tr>`;
@@ -93,10 +97,35 @@ function mostrarToast(mensaje) {
   toastTimer = setTimeout(() => toast.classList.remove("show"), 2600);
 }
 
-// --- Modal: Nuevo producto -----------------------------------------------
-function abrirModal() {
+// --- Modal: alta y edición -----------------------------------------------
+// null = alta; un número = índice del producto que se está editando.
+let indiceEnEdicion = null;
+
+function abrirModal(indice = null) {
   const modal = document.getElementById("productModal");
-  if (!modal) return;
+  const form = document.getElementById("productForm");
+  if (!modal || !form) return;
+
+  indiceEnEdicion = indice;
+  const producto = indice !== null ? PRODUCTOS[indice] : null;
+
+  document.getElementById("modalTitle").textContent =
+    producto ? "Editar producto" : "Nuevo producto";
+  document.getElementById("modalSubtitle").textContent =
+    producto ? "Modifica la información del producto." : "Completa la información para agregarlo al catálogo.";
+  document.getElementById("submitBtn").textContent =
+    producto ? "Guardar cambios" : "Guardar producto";
+
+  form.reset();
+  if (producto) {
+    form.nombre.value = producto.nombre;
+    form.emoji.value = producto.emoji;
+    form.sku.value = producto.sku;
+    form.categoria.value = producto.categoria;
+    form.precio.value = producto.precio;
+    form.stock.value = producto.stock;
+  }
+
   modal.classList.add("open");
   modal.setAttribute("aria-hidden", "false");
   document.body.style.overflow = "hidden";
@@ -111,9 +140,10 @@ function cerrarModal() {
   modal.setAttribute("aria-hidden", "true");
   document.body.style.overflow = "";
   document.getElementById("productForm")?.reset();
+  indiceEnEdicion = null;
 }
 
-// --- Alta de producto (Create) -------------------------------------------
+// --- Alta y actualización (Create / Update) ------------------------------
 function guardarProducto(e) {
   e.preventDefault();
   const form = e.target;
@@ -126,41 +156,61 @@ function guardarProducto(e) {
   }
 
   const datos = Object.fromEntries(new FormData(form).entries());
-  PRODUCTOS.push({
+  const producto = {
     emoji: datos.emoji?.trim() || "📦",
     nombre: datos.nombre.trim(),
     sku: datos.sku.trim(),
     categoria: datos.categoria.trim(),
     precio: parseFloat(datos.precio) || 0,
     stock: parseInt(datos.stock, 10) || 0,
-  });
+  };
+
+  const editando = indiceEnEdicion !== null;
+  if (editando) {
+    PRODUCTOS[indiceEnEdicion] = producto;
+  } else {
+    PRODUCTOS.push(producto);
+  }
 
   guardarEnStorage();
   renderProductos();
   cerrarModal();
-  mostrarToast(`✅ Producto «${datos.nombre.trim()}» agregado.`);
+  mostrarToast(
+    editando
+      ? `✅ Producto «${producto.nombre}» actualizado.`
+      : `✅ Producto «${producto.nombre}» agregado.`
+  );
 }
 
-// --- Acciones demo (editar/eliminar aún sin implementar) -----------------
-function manejarAccionDemo(action, nombre) {
-  if (action === "crear") return abrirModal();
+// --- Borrado (Delete) ----------------------------------------------------
+function eliminarProducto(indice) {
+  const producto = PRODUCTOS[indice];
+  if (!producto) return;
 
-  const mensajes = {
-    editar: `🚧 Demo: editarías «${nombre}» (sin implementar).`,
-    eliminar: `🚧 Demo: eliminarías «${nombre}» (sin implementar).`,
-  };
-  mostrarToast(mensajes[action] || "🚧 Acción de demostración.");
+  if (!confirm(`¿Eliminar «${producto.nombre}»? Esta acción no se puede deshacer.`)) return;
+
+  PRODUCTOS.splice(indice, 1);
+  guardarEnStorage();
+  renderProductos();
+  mostrarToast(`🗑 Producto «${producto.nombre}» eliminado.`);
+}
+
+// --- Despacho de acciones ------------------------------------------------
+function manejarAccion(accion, indice) {
+  if (accion === "crear") return abrirModal();
+  if (accion === "editar") return abrirModal(Number(indice));
+  if (accion === "eliminar") return eliminarProducto(Number(indice));
 }
 
 // --- Inicialización ------------------------------------------------------
 document.addEventListener("DOMContentLoaded", () => {
   renderProductos();
 
-  // Delegación de eventos para todos los botones "demo"
+  // Delegación de eventos: las filas se recrean en cada render
   document.body.addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-demo-action]");
+    const btn = e.target.closest("[data-action]");
     if (btn) {
-      manejarAccionDemo(btn.dataset.demoAction, btn.dataset.nombre);
+      manejarAccion(btn.dataset.action, btn.dataset.index);
       return;
     }
     // Cierre del modal (overlay, botón ✕ o "Cancelar")
